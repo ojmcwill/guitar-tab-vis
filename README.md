@@ -87,3 +87,36 @@ pip install -r requirements.txt
 ```bash
 python -m pytest tests/
 ```
+
+## Voicing Definitions
+A chord can have more than one voicing, the filename is determined by the user-inputted voicing
+
+
+Barre: 2 or more strings at the same fret without a -1 in between them
+
+E Barre: Has a barre, forms an E chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+
+A Barre: Has a barre, forms an A chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+
+C Barre: Has a barre, forms an C chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+
+G Barre: Has a barre, forms an G chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+
+Open: Spans more than one octave, chord tones spaced apart (possible chord tones skipped, for example, 1st, 5th, 1st, 3rd for a triad is an open voicing)
+
+Closed: Spans less than one octave, chord tones close together (no possible chord tones skipped, for example, 1st, 3rd, 5th for a triad is an open voicing)
+
+Shell: 7th chord with missing 5th or root, but essential notes (3rd, 7th, upper extensions) are included
+
+
+EXAMPLES:
+(9,10,11,12,-1,-1) is a CLOSED Dmaj7 voicing (no chord tones in between the notes, less than an octave)
+
+(3,5,4,5,3,-1) is a A BARRE OPEN Cmaj7 voicing (some chord tones skipped, forms an A chord when chord is transposed so that the barre fret is at 0)
+
+(-1,5,6,6,-1,5) is a OPEN Amaj7 voicing (possible chord tones are skipped, spans more than an octave)
+
+(-1,-1,6,6,-1,5) is an SHELL OPEN Amaj7 voicing (maj7 chord with the 5th missing, spans more than one octave, possible chord tones are skipped)
+
+(6,5,5,5,7,8) is a G BARRE OPEN C 7 voicing (spans more than an octave, possible chord tones are skipped, forms a G chord when transposed so that the barre fret is at 0)
+

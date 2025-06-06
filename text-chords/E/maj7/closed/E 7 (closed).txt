@@ -1,0 +1,11 @@
+E 7
+
+e B G D A E
+-----------
+10 12 13 14 X X
+
+Notes:
+D B G# E X X
+
+Intervals:
+b7 5 3 1 X X
