@@ -18,30 +18,6 @@ logger = logging.getLogger(__name__)
 class VoicingAnalyzer:
     """Analyzes and classifies chord voicings."""
     
-    # Barre shape interval patterns
-    BARRE_SHAPES = {
-        'E barre': {
-            'intervals': ['1', '5', '1', '3', '5', '1'],
-            'shape_pattern': [0, 2, 2, 1, 0, 0],  # Relative fret positions
-            'root_strings': [5]  # 0-indexed, low E string
-        },
-        'A barre': {
-            'intervals': ['x', '1', '5', '1', '3', '5'],
-            'shape_pattern': [-1, 0, 2, 2, 2, 0],  # Relative fret positions
-            'root_strings': [4]  # A string
-        },
-        'C barre': {
-            'intervals': ['x', '3', '5', '1', '3', 'x'],
-            'shape_pattern': [-1, 3, 5, 5, 5, -1],  # Relative fret positions
-            'root_strings': [3]  # D string (when barred)
-        },
-        'G barre': {
-            'intervals': ['3', '1', '5', '1', 'x', '3'],
-            'shape_pattern': [3, 2, 0, 0, -1, 3],  # Relative fret positions
-            'root_strings': [1, 5]  # B and low E strings
-        }
-    }
-    
     def analyze_voicing(
         self,
         frets: List[int],
@@ -189,15 +165,25 @@ class VoicingAnalyzer:
     
     def _has_barre_characteristics(self, frets: List[int]) -> bool:
         """Check if chord has barre characteristics."""
-        # Get non-muted, non-zero frets
-        active_frets = [f for f in frets if f > 0]
-        
-        if not active_frets:
-            return False
-        
         # Check for multiple strings at same fret (barre)
+        active_frets = [f for f in frets if f > 0]
         min_fret = min(active_frets)
-        same_fret_count = sum(1 for f in frets if f == min_fret)
+        same_fret_count = sum(1 for f in active_frets if f == min_fret)
+
+        barre = False
+        for i in range(len(frets)):
+            if frets[i] == min_fret:
+                if i+1 < len(frets) and frets[i+1] == min_fret:
+                    barre = True
+                    break
+                for j in range(i+1, len(frets)):
+                    if frets[j] == min_fret:
+                        if any(fret == -1 for fret in frets[i:j]):
+                            continue
+                        barre = True
+
+        return barre and same_fret_count >= 2 and min_fret > 0
+
         
         # Barre typically has 2+ strings at same lowest fret
         return same_fret_count >= 2 and min_fret > 0
@@ -261,21 +247,15 @@ class VoicingAnalyzer:
         
         # Check all possible roots
         for possible_root in unique_notes:
-            relative_intervals = sorted([(note - possible_root) % 12 for note in unique_notes])
-            intervals_tuple = tuple(relative_intervals)
-            
-            # Check for exact match in chord intervals
-            # With reversed dictionary, we need to check values instead of keys
-            chord_type = None
-            for chord_name, intervals in CHORD_INTERVALS.items():
-                if intervals == intervals_tuple:
-                    chord_type = chord_name
-                    break
-                    
-            if chord_type:
-                # Use the has_critical_intervals check from original
-                if self._has_critical_intervals_original(intervals_tuple, chord_type):
-                    if possible_root == expected_root:
+            if possible_root == expected_root:
+                relative_intervals = sorted([(note - possible_root) % 12 for note in unique_notes])
+                intervals_tuple = tuple(relative_intervals)
+                
+                # Test common barre chord types directly
+                common_chord_types = ['maj', 'min', '7', 'maj7', 'min7', 'sus2', 'sus4']
+                
+                for chord_type in common_chord_types:
+                    if self._has_critical_intervals_original(intervals_tuple, chord_type):
                         return True
         
         return False
@@ -365,36 +345,32 @@ class VoicingAnalyzer:
         frets: Optional[List[int]] = None
     ) -> bool:
         """
-        Check if voicing is a shell voicing.
-        Matches original logic from chord_verification.py
+        Check if voicing is a shell voicing per README definition.
         """
-        # Shell voicing is ONLY for 7th chords, not triads
         chord_type_lower = chord_type.lower()
         seventh_types = ['7', 'maj7', 'min7', 'dim7', '9', 'maj9', 'min9', '11', 'maj11', 
                         'min11', '13', 'maj13', 'min13', '7#5', '7b5', '7#9', '7b9', 
                         '7#11', '7#11b9', 'min7b5', 'minmaj7', '13b9', '13#9', '13b5', 
                         '13#5', '7#9#11', 'm7b5', 'aug7']
         
-        is_seventh_chord = any(stype in chord_type_lower for stype in seventh_types)
-        
-        if not is_seventh_chord:
+        if not any(stype in chord_type_lower for stype in seventh_types):
             return False
         
-        if frets is None:
-            return False
-            
-        # Shell voicing should have at least one muted string
-        has_muted_strings = any(f == -1 for f in frets)
+        active_intervals = {i for i in intervals if i is not None}
         
-        # Shell voicing should have some notes missing but must include the 7th
-        played_notes = sum(1 for f in frets if f != -1)
-        is_sparse = played_notes <= 3  # Allow up to 3 notes for shell voicings
+        # Essential notes: 3rd and 7th must be present
+        has_third = '3' in active_intervals or 'b3' in active_intervals
+        has_seventh = '7' in active_intervals or 'b7' in active_intervals
         
-        # Check for essential intervals
-        active_intervals = [i for i in intervals if i is not None]
-        has_essential = self._has_critical_intervals_for_type(active_intervals, chord_type)
+        # Check for upper extensions if applicable
+        has_extensions = bool({'9', '11', '#11', '13', 'b9', '#9', 'b13'} & active_intervals)
         
-        return has_muted_strings and is_sparse and is_seventh_chord and has_essential
+        # Missing 5th or root
+        missing_root = '1' not in active_intervals
+        missing_fifth = '5' not in active_intervals and 'b5' not in active_intervals and '#5' not in active_intervals
+        
+        # Per README: missing 5th or root, but essential notes present
+        return (missing_fifth or missing_root) and has_third and has_seventh
     
     def _has_critical_intervals_for_type(self, intervals: List[str], chord_type: str) -> bool:
         """Check if intervals contain critical intervals for the chord type."""
