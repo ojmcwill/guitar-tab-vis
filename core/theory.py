@@ -293,7 +293,8 @@ class TheoryCalculator:
     def identify_chord(
         self, 
         notes: List[str], 
-        expected_root: Optional[str] = None
+        expected_root: Optional[str] = None,
+        lowest_tone: Optional[str] = None
     ) -> Dict[str, str]:
         """
         Improved chord identification that handles partial chords better.
@@ -301,6 +302,7 @@ class TheoryCalculator:
         Args:
             notes: List of note names
             expected_root: Expected root note (optional)
+            lowest_tone: The lowest sounding note in the chord (helps with bass note identification)
             
         Returns:
             Dictionary with root, type, and quality
@@ -333,7 +335,7 @@ class TheoryCalculator:
                 # Calculate various scoring metrics
                 score_data = self._calculate_chord_score(
                     interval_set, expected_set, chord_type, 
-                    potential_root, expected_root
+                    potential_root, expected_root, lowest_tone
                 )
                 
                 if score_data['total_score'] > 0:
@@ -359,9 +361,64 @@ class TheoryCalculator:
         
         # Additional filtering for better results
         best_candidates = self._filter_best_candidates(candidates)
-        
-        # Return the best match
+        # Get the best match
         best = best_candidates[0]
+
+        if len(best_candidates) >= 2:
+            # Catch ambiguous sus2 and sus4 chords using lowest tone
+            if (best_candidates[0]['type'] == 'sus2' and best_candidates[1]['type'] == 'sus4') or \
+                (best_candidates[0]['type'] == 'sus4' and best_candidates[1]['type'] == 'sus2'):
+                if lowest_tone:
+                    if lowest_tone == best_candidates[0]['root']:
+                        best = [best_candidates[0]]
+                    elif lowest_tone == best_candidates[1]['root']:
+                        best = [best_candidates[1]]
+
+        if len(best_candidates) >= 3:
+            # Catch ambiguous augmented chords using lowest tone
+            if (best_candidates[0]['type'] == 'aug' and best_candidates[1]['type'] == 'aug' and \
+                best_candidates[2]['type'] == 'aug'):
+                if lowest_tone:
+                    if lowest_tone == best_candidates[0]['root']:
+                        best = [best_candidates[0]]
+                    elif lowest_tone == best_candidates[1]['root']:
+                        best = [best_candidates[1]]
+                    elif lowest_tone == best_candidates[2]['root']:
+                        best = [best_candidates[2]]
+
+        if len(best_candidates) >= 2:
+            # Catch ambiguous 6 and min7 chords using lowest tone
+            if (best_candidates[0]['type'] == '6' and best_candidates[1]['type'] == 'min7') or \
+                (best_candidates[0]['type'] == 'min7' and best_candidates[1]['type'] == '6'):
+                if lowest_tone:
+                    if lowest_tone == best_candidates[0]['root']:
+                        best = [best_candidates[0]]
+                    elif lowest_tone == best_candidates[1]['root']:
+                        best = [best_candidates[1]]
+
+        # Catch ambiguous upper extension chords using lowest tone
+        if len(best_candidates) >= 4:
+            if '13' in [c['type'] for c in best_candidates[0:4]]:
+                if lowest_tone:
+                    if lowest_tone == best_candidates[0]['root']:
+                        best = [best_candidates[0]]
+                    elif lowest_tone == best_candidates[1]['root']:
+                        best = [best_candidates[1]]
+                    elif lowest_tone == best_candidates[2]['root']:
+                        best = [best_candidates[2]]
+                    elif lowest_tone == best_candidates[3]['root']:
+                        best = [best_candidates[3]]
+            if '11' in [c['type'] for c in best_candidates[0:4]]:
+                if lowest_tone:
+                    if lowest_tone == best_candidates[0]['root']:
+                        best = [best_candidates[0]]
+                    elif lowest_tone == best_candidates[1]['root']:
+                        best = [best_candidates[1]]
+                    elif lowest_tone == best_candidates[2]['root']:
+                        best = [best_candidates[2]]
+                    elif lowest_tone == best_candidates[3]['root']:
+                        best = [best_candidates[3]]
+        
         return {
             'root': best['root'],
             'type': best['type'],
@@ -376,7 +433,8 @@ class TheoryCalculator:
         expected_intervals: Set[str],
         chord_type: str,
         potential_root: str,
-        expected_root: Optional[str]
+        expected_root: Optional[str],
+        lowest_tone: Optional[str] = None
     ) -> Dict[str, float]:
         """Calculate a comprehensive score for chord matching."""
         
@@ -474,6 +532,37 @@ class TheoryCalculator:
         
         return 0
     
+    def _are_enharmonic_equivalent(self, note1: str, note2: str) -> bool:
+        """
+        Check if two notes are enharmonic equivalents.
+        
+        Args:
+            note1: First note name
+            note2: Second note name
+            
+        Returns:
+            True if notes are enharmonic equivalents
+        """
+        if note1 == note2:
+            return True
+        
+        # Map notes to semitone values
+        note_to_semitone = {
+            'C': 0, 'C#': 1, 'Db': 1, 
+            'D': 2, 'D#': 3, 'Eb': 3,
+            'E': 4, 
+            'F': 5, 'F#': 6, 'Gb': 6, 
+            'G': 7, 'G#': 8, 'Ab': 8,
+            'A': 9, 'A#': 10, 'Bb': 10, 
+            'B': 11
+        }
+        
+        # Get semitone values and compare
+        semitone1 = note_to_semitone.get(note1)
+        semitone2 = note_to_semitone.get(note2)
+        
+        return semitone1 is not None and semitone2 is not None and semitone1 == semitone2
+    
     def _filter_best_candidates(self, candidates: List[Dict]) -> List[Dict]:
         """Filter and rank the best chord candidates."""
         if not candidates:
@@ -497,7 +586,7 @@ class TheoryCalculator:
                 )
             )
         
-        return good_candidates[:3]  # Return top 3 candidates
+        return good_candidates[:4]  # Return top 3 candidates
     
     def get_chord_intervals(self, chord_type: str) -> Set[str]:
         """
@@ -624,3 +713,33 @@ class TheoryCalculator:
         p = pitch.Pitch(note_name)
         enharmonic = p.getEnharmonic()
         return enharmonic.name if enharmonic else note_name
+    
+    def get_lowest_tone(self, notes: List[str], frets: List[int]) -> Optional[str]:
+        """
+        Get the lowest sounding note in the chord.
+        
+        Guitar strings are ordered from high E (index 0) to low E (index 5),
+        so we search from the lowest string (index 5) upward to find the 
+        lowest sounding note that isn't muted.
+        
+        Args:
+            notes: List of note names for each string
+            frets: List of fret positions for each string
+        
+        Returns:
+            The lowest sounding note name, or None if all strings are muted
+        """
+        if not notes or not frets:
+            return None
+            
+        current_lowest_note = None
+        # Search from low E string (index 5) to high E string (index 0)
+        for string_index in range(5, -1, -1):
+            # Check if string is not muted and has a note
+            if (frets[string_index] != -1 and 
+                notes[string_index] is not None and
+                (current_lowest_note is None or 
+                pitch.Pitch(self.tuning[string_index]).transpose(frets[string_index]) < current_lowest_note)):
+                    current_lowest_note = pitch.Pitch(self.tuning[string_index]).transpose(frets[string_index])
+                
+        return current_lowest_note.name

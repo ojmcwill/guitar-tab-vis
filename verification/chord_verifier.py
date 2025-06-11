@@ -195,8 +195,9 @@ class ChordVerifier:
         )
         
         if not has_critical:
-            # Try to identify what chord it actually is
-            identified = self.theory_calc.identify_chord(chord.notes, chord.root)
+            # Try to identify what chord it actually is, using the lowest tone for better accuracy
+            lowest_tone = self.theory_calc.get_lowest_tone(chord.notes, chord.frets)
+            identified = self.theory_calc.identify_chord(chord.notes, chord.root, lowest_tone)
             
             return {
                 'match': False,
@@ -303,9 +304,11 @@ class ChordVerifier:
             )
         }
         
-        # Add chord identification
-        identification = self.theory_calc.identify_chord(chord.notes, chord.root)
+        # Add chord identification with lowest tone information
+        lowest_tone = self.theory_calc.get_lowest_tone(chord.notes, chord.frets)
+        identification = self.theory_calc.identify_chord(chord.notes, chord.root, lowest_tone)
         analysis['identified_as'] = identification
+        analysis['lowest_tone'] = lowest_tone
         
         # Add quality analysis
         analysis['has_all_chord_tones'] = self._check_completeness(chord)

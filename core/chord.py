@@ -126,6 +126,8 @@ class Chord:
             return self.notes[string_index]
         return None
     
+
+    
     def to_dict(self) -> Dict:
         """Convert chord to dictionary representation."""
         return {
