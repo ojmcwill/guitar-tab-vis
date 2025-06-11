@@ -16,6 +16,51 @@ logger = logging.getLogger(__name__)
 class TheoryCalculator:
     """Improved chord analysis with better partial chord support."""
     
+    # Critical intervals required for each chord type
+    CRITICAL_INTERVALS = {
+        'maj': {'3', '5'},      # Need 3rd and 5th
+        'min': {'b3', '5'},     # Need b3rd and 5th  
+        'dim': {'b3', 'b5'},    # Need b3rd and b5th
+        'aug': {'3', '#5'},     # Need 3rd and #5th
+        '7': {'3', 'b7'},       # Need 3rd and b7th
+        'maj7': {'3', '7'},     # Need 3rd and 7th
+        'min7': {'b3', 'b7'},   # Need b3rd and b7th
+        'aug7': {'3', '#5', '7'},     # Need 3rd and #5th and 7th
+        'dim7': {'b3', 'b5', 'bb7'},   # Need b3rd and b5th and bb7th
+        'min7b5': {'b3', 'b5', 'b7'},   # Need b3rd and b5th and bb7th
+        'minMaj7': {'b3', '7'},   # Need b3rd and 7th
+        '9': {'3', '7', '9'},     # Need 3rd and 7th and 9th
+        'maj9': {'3', '7', '9'},     # Need 3rd and 7th and 9th
+        'min9': {'b3', '7', '9'},   # Need b3rd and 7th and 9th
+        '11': {'3', 'b7', '11'},     # Need 3rd and 7th and 9th and 11th
+        'maj11': {'3', '7', '11'},     # Need 3rd and 7th and 9th and 11th
+        'min11': {'b3', 'b7', '11'},   # Need b3rd and b7th and 11th
+        '13': {'3', 'b7', '13'},     # Need 3rd and b7th and 13th
+        'maj13': {'3', '7', '13'},     # Need 3rd and 7th and 13th
+        'min13': {'b3', '7', '13'},   # Need b3rd and 7th and 13th
+        '6': {'3', '6'},     # Need 3rd and 6th
+        '6/9': {'3', '6', '9'},     # Need 3rd and 6th and 9th
+        '7b5': {'3', 'b5', 'b7'},   # Need 3rd and b5th and b7th
+        '7#5': {'3', '#5', 'b7'},   # Need 3rd and #5th and 7th
+        '7b9': {'3', 'b9', 'b7'},   # Need 3rd and b9th and b7th
+        '7#9': {'3', '#9', 'b7'},   # Need 3rd and #9th and 7th
+        '7#11': {'3', '#11', 'b7'},   # Need 3rd and #11th and 7th
+        '7b13': {'3', 'b13', 'b7'},   # Need 3rd and b13th and b7th
+        '7b9#11': {'3', 'b9', '#11', 'b7'},   # Need 3rd and b9th and #11th and b7th
+        '7#9#11': {'3', '#9', '#11', 'b7'},   # Need 3rd and #9th and #11th and 7th
+        '9#11': {'3', '#9', '11', 'b7'},   # Need 3rd and #9th and 11th and 7th
+        '9b13': {'3', 'b9', '13', 'b7'},   # Need 3rd and b9th and 13th and 7th
+        '9#11b13': {'3', '9', '#11', 'b13', 'b7'},   # Need 3rd and #9th and 11th and 13th and 7th
+        '11b9': {'3', '11', 'b9', 'b7'},   # Need 3rd and b11th and 9th and 7th
+        '11#9': {'3', '11', '#9', 'b7'},   # Need 3rd and #11th and 9th and 7th
+        '11b13': {'3', '11', 'b13', 'b7'},   # Need 3rd and b11th and 13th and 7th
+        '13b9': {'3', '13', 'b9', 'b7'},   # Need 3rd and b13th and 9th and 7th
+        '13#9': {'3', '13', '#9', 'b7'},   # Need 3rd and #13th and 9th and 7th
+        '13#11': {'3', '13', '#11', 'b7'},   # Need 3rd and #13th and 11th and 7th
+        '13#9#11': {'3', '13', '#9', '#11', 'b7'},   # Need 3rd and #13th and 9th and #11th and 7th
+        '13b9#11': {'3', '13', 'b9', '#11', 'b7'},   # Need 3rd and b13th and 9th and #11th and 7th
+    }
+    
     def __init__(self):
         """Initialize with required mappings."""
         # Import maps lazily to avoid circular imports
@@ -395,55 +440,8 @@ class TheoryCalculator:
         """Calculate penalty for missing intervals based on their importance."""
         penalty = 0
         
-        # Define critical intervals for different chord types
-        critical_intervals = {
-            'maj': {'3', '5'},      # Need 3rd and 5th
-            'min': {'b3', '5'},     # Need b3rd and 5th  
-            'dim': {'b3', 'b5'},    # Need b3rd and b5th
-            'aug': {'3', '#5'},     # Need 3rd and #5th
-            '7': {'3', 'b7'},       # Need 3rd and b7th
-            'maj7': {'3', '7'},     # Need 3rd and 7th
-            'min7': {'b3', 'b7'},   # Need b3rd and b7th
-            'aug7': {'3', '#5', '7'},     # Need 3rd and #5th and 7th
-            'dim7': {'b3', 'b5', 'bb7'},   # Need b3rd and b5th and bb7th
-            'min7b5': {'b3', 'b5', 'b7'},   # Need b3rd and b5th and bb7th
-            'minMaj7': {'b3', '7'},   # Need b3rd and 7th
-            '9': {'3', '7', '9'},     # Need 3rd and 7th and 9th
-            'maj9': {'3', '7', '9'},     # Need 3rd and 7th and 9th
-            'min9': {'b3', '7', '9'},   # Need b3rd and 7th and 9th
-            '11': {'3', 'b7', '11'},     # Need 3rd and 7th and 9th and 11th
-            'maj11': {'3', '7', '11'},     # Need 3rd and 7th and 9th and 11th
-            'min11': {'b3', 'b7', '11'},   # Need b3rd and b7th and 11th
-            '13': {'3', 'b7', '13'},     # Need 3rd and b7th and 13th
-            'maj13': {'3', '7', '13'},     # Need 3rd and 7th and 13th
-            'min13': {'b3', '7', '13'},   # Need b3rd and 7th and 13th
-            '6': {'3', '6'},     # Need 3rd and 6th
-            '6/9': {'3', '6', '9'},     # Need 3rd and 6th and 9th
-            '7b5': {'3', 'b5', 'b7'},   # Need 3rd and b5th and b7th
-            '7#5': {'3', '#5', 'b7'},   # Need 3rd and #5th and 7th
-            '7b9': {'3', 'b9', 'b7'},   # Need 3rd and b9th and b7th
-            '7#9': {'3', '#9', 'b7'},   # Need 3rd and #9th and 7th
-            '7#11': {'3', '#11', 'b7'},   # Need 3rd and #11th and 7th
-            '7b13': {'3', 'b13', 'b7'},   # Need 3rd and b13th and b7th
-            '7b9#11': {'3', 'b9', '#11', 'b7'},   # Need 3rd and b9th and #11th and b7th
-            '7#9#11': {'3', '#9', '#11', 'b7'},   # Need 3rd and #9th and #11th and 7th
-            '9#11': {'3', '#9', '11', 'b7'},   # Need 3rd and #9th and 11th and 7th
-            '9b13': {'3', 'b9', '13', 'b7'},   # Need 3rd and b9th and 13th and 7th
-            '9#11b13': {'3', '9', '#11', 'b13', 'b7'},   # Need 3rd and #9th and 11th and 13th and 7th
-            '11b9': {'3', '11', 'b9', 'b7'},   # Need 3rd and b11th and 9th and 7th
-            '11#9': {'3', '11', '#9', 'b7'},   # Need 3rd and #11th and 9th and 7th
-            '11b13': {'3', '11', 'b13', 'b7'},   # Need 3rd and b11th and 13th and 7th
-            '11b9#11': {'3', '11', 'b9', '#11', 'b7'},   # Need 3rd and b11th and 9th and #11th and 7th
-            '11#9#11': {'3', '11', '#9', '#11', 'b7'},   # Need 3rd and #11th and 9th and #11th and 7th
-            '13b9': {'3', '13', 'b9', 'b7'},   # Need 3rd and b13th and 9th and 7th
-            '13#9': {'3', '13', '#9', 'b7'},   # Need 3rd and #13th and 9th and 7th
-            '13#11': {'3', '13', '#11', 'b7'},   # Need 3rd and #13th and 11th and 7th
-            '13#9#11': {'3', '13', '#9', '#11', 'b7'},   # Need 3rd and #13th and 9th and #11th and 7th
-            '13b9#11': {'3', '13', 'b9', '#11', 'b7'},   # Need 3rd and b13th and 9th and #11th and 7th
-        }
-        
         # Get critical intervals for this chord type
-        chord_critical = critical_intervals.get(chord_type, set())
+        chord_critical = self.CRITICAL_INTERVALS.get(chord_type, set())
         
         for interval in missing:
             if interval in chord_critical:
@@ -544,57 +542,10 @@ class TheoryCalculator:
         # Get non-None intervals
         actual = {i for i in actual_intervals if i is not None}
         
-        # Define critical intervals for each chord type
-        critical_intervals = {
-            'maj': {'3', '5'},      # Need 3rd and 5th
-            'min': {'b3', '5'},     # Need b3rd and 5th  
-            'dim': {'b3', 'b5'},    # Need b3rd and b5th
-            'aug': {'3', '#5'},     # Need 3rd and #5th
-            '7': {'3', 'b7'},       # Need 3rd and b7th
-            'maj7': {'3', '7'},     # Need 3rd and 7th
-            'min7': {'b3', 'b7'},   # Need b3rd and b7th
-            'aug7': {'3', '#5', '7'},     # Need 3rd and #5th and 7th
-            'dim7': {'b3', 'b5', 'bb7'},   # Need b3rd and b5th and bb7th
-            'min7b5': {'b3', 'b5', 'b7'},   # Need b3rd and b5th and bb7th
-            'minMaj7': {'b3', '7'},   # Need b3rd and 7th
-            '9': {'3', '7', '9'},     # Need 3rd and 7th and 9th
-            'maj9': {'3', '7', '9'},     # Need 3rd and 7th and 9th
-            'min9': {'b3', '7', '9'},   # Need b3rd and 7th and 9th
-            '11': {'3', 'b7', '11'},     # Need 3rd and 7th and 9th and 11th
-            'maj11': {'3', '7', '11'},     # Need 3rd and 7th and 9th and 11th
-            'min11': {'b3', 'b7', '11'},   # Need b3rd and b7th and 11th
-            '13': {'3', 'b7', '13'},     # Need 3rd and b7th and 13th
-            'maj13': {'3', '7', '13'},     # Need 3rd and 7th and 13th
-            'min13': {'b3', '7', '13'},   # Need b3rd and 7th and 13th
-            '6': {'3', '6'},     # Need 3rd and 6th
-            '6/9': {'3', '6', '9'},     # Need 3rd and 6th and 9th
-            '7b5': {'3', 'b5', 'b7'},   # Need 3rd and b5th and b7th
-            '7#5': {'3', '#5', 'b7'},   # Need 3rd and #5th and 7th
-            '7b9': {'3', 'b9', 'b7'},   # Need 3rd and b9th and b7th
-            '7#9': {'3', '#9', 'b7'},   # Need 3rd and #9th and 7th
-            '7#11': {'3', '#11', 'b7'},   # Need 3rd and #11th and 7th
-            '7b13': {'3', 'b13', 'b7'},   # Need 3rd and b13th and b7th
-            '7b9#11': {'3', 'b9', '#11', 'b7'},   # Need 3rd and b9th and #11th and b7th
-            '7#9#11': {'3', '#9', '#11', 'b7'},   # Need 3rd and #9th and #11th and 7th
-            '9#11': {'3', '#9', '11', 'b7'},   # Need 3rd and #9th and 11th and 7th
-            '9b13': {'3', 'b9', '13', 'b7'},   # Need 3rd and b9th and 13th and 7th
-            '9#11b13': {'3', '9', '#11', 'b13', 'b7'},   # Need 3rd and #9th and 11th and 13th and 7th
-            '11b9': {'3', '11', 'b9', 'b7'},   # Need 3rd and b11th and 9th and 7th
-            '11#9': {'3', '11', '#9', 'b7'},   # Need 3rd and #11th and 9th and 7th
-            '11b13': {'3', '11', 'b13', 'b7'},   # Need 3rd and b11th and 13th and 7th
-            '11b9#11': {'3', '11', 'b9', '#11', 'b7'},   # Need 3rd and b11th and 9th and #11th and 7th
-            '11#9#11': {'3', '11', '#9', '#11', 'b7'},   # Need 3rd and #11th and 9th and #11th and 7th
-            '13b9': {'3', '13', 'b9', 'b7'},   # Need 3rd and b13th and 9th and 7th
-            '13#9': {'3', '13', '#9', 'b7'},   # Need 3rd and #13th and 9th and 7th
-            '13#11': {'3', '13', '#11', 'b7'},   # Need 3rd and #13th and 11th and 7th
-            '13#9#11': {'3', '13', '#9', '#11', 'b7'},   # Need 3rd and #13th and 9th and #11th and 7th
-            '13b9#11': {'3', '13', 'b9', '#11', 'b7'},   # Need 3rd and b13th and 9th and #11th and 7th
-        }
-        
         chord_type_lower = chord_type.lower()
         
         # Find matching critical intervals
-        for chord_key, required in critical_intervals.items():
+        for chord_key, required in self.CRITICAL_INTERVALS.items():
             if chord_key in chord_type_lower:
                 # Check if we have the required critical intervals
                 missing = required - actual
