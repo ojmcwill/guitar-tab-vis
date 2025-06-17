@@ -1,16 +1,15 @@
-# Guitar Tab Image Generator - Refactored Version
+# Guitar Tab Image Generator
 
-This is a refactored version of the Guitar Tab Image Generator with improved maintainability, cleaner code structure, and better separation of concerns.
+A Python application for generating guitar tab images with support for various chord types and voicings.
 
-## Key Improvements
+## Installation
 
-### 1. **Better Project Structure**
-- Separated concerns into multiple modules
-- Created a proper package structure with clear responsibilities
-- Added configuration management
-- Improved error handling
+```bash
+pip install -r requirements.txt
+```
 
-### 2. **New Directory Structure**
+## Project Structure
+
 ```
 TabApp/
 ├── __init__.py
@@ -28,7 +27,7 @@ TabApp/
 │   ├── __init__.py
 │   ├── chord_verifier.py          # Chord verification
 │   └── validators.py              # Input validators
-├── maps/                          # Data mappings (unchanged)
+├── maps/                          # Data mappings
 │   └── ...
 ├── utils/                         # Utility functions
 │   ├── __init__.py
@@ -36,31 +35,10 @@ TabApp/
 └── main.py                        # Main entry point
 ```
 
-### 3. **Code Improvements**
-- **Smaller, focused classes**: Each class has a single responsibility
-- **Better error handling**: Custom exceptions and comprehensive error messages
-- **Configuration management**: Centralized configuration
-- **Type hints**: Added type hints for better code documentation
-- **Unit testable**: Separated concerns make testing easier
-- **DRY principle**: Removed code duplication
-- **Factory pattern**: For creating chord objects
-- **Better encapsulation**: Private methods where appropriate
-
-### 4. **Enhanced Features**
-- **Logging**: Added proper logging support
-- **Validation**: Comprehensive input validation
-- **Extensibility**: Easy to add new chord types or voicings
-- **Better CLI**: Improved command-line interface
-
-### 5. **Performance Improvements**
-- **Lazy loading**: Only load what's needed
-- **Caching**: Cache computed values
-- **Optimized file operations**: Batch operations where possible
-
 ## Usage
 
 ```python
-# Import the refactored module
+# Import the module
 from TabApp import ChordManager, ChordImageGenerator, ChordVerifier
 
 # Create a chord
@@ -71,15 +49,10 @@ chord = manager.create_chord(root='C', chord_type='maj', voicing='open')
 generator = ChordImageGenerator()
 generator.generate(chord)
 
-# Verify chord
+# Verify chord and voicing
 verifier = ChordVerifier()
-result = verifier.verify_chord(chord)
-```
-
-## Installation
-
-```bash
-pip install -r requirements.txt
+chord_result = verifier.verify_chord(chord)
+voicing_result = verifier.verify_voicing(chord)
 ```
 
 ## Testing
@@ -89,21 +62,21 @@ python -m pytest tests/
 ```
 
 ## Voicing Definitions
-A chord can have more than one voicing, the filename is determined by the user-inputted voicing
 
+A chord can have more than one voicing, the filename is determined by the user-inputted voicing:
 
-Barre: 2 or more strings at the same fret without a -1 in between them
+**Barre**: 2 or more strings at the same fret without a -1 in between them
 
-E Barre: Has a barre, forms an E chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+**E Barre**: Has a barre, forms an E chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
 
-A Barre: Has a barre, forms an A chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+**A Barre**: Has a barre, forms an A chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
 
-C Barre: Has a barre, forms an C chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+**C Barre**: Has a barre, forms an C chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
 
-G Barre: Has a barre, forms an G chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
+**G Barre**: Has a barre, forms an G chord (major, minor, maj7, etc.) when chord is transposed so that the barre fret is at 0. 
 
-Open: Spans more than one octave, chord tones spaced apart (possible chord tones skipped, for example, 1st, 5th, 1st, 3rd for a triad is an open voicing)
+**Open**: Spans more than one octave, chord tones spaced apart (possible chord tones skipped, for example, 1st, 5th, 1st, 3rd for a triad is an open voicing)
 
-Closed: Spans less than one octave, chord tones close together (no possible chord tones skipped, for example, 1st, 3rd, 5th for a triad is an open voicing)
+**Closed**: Spans less than one octave, chord tones close together (no possible chord tones skipped, for example, 1st, 3rd, 5th for a triad is an open voicing)
 
-Shell: 7th chord with missing 5th or root, but essential notes (3rd, 7th, upper extensions) are included
+**Shell**: 7th chord with missing 5th or root, but essential notes (3rd, 7th, upper extensions) are included
