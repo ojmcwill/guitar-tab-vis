@@ -1,0 +1,72 @@
+# Version control
+.git/
+.gitignore
+.hg/
+.svn/
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+
+# Development and IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Build outputs
+build/
+dist/
+out/
+
+# Test files and directories
+test/
+tests/
+
+# Debug and log files
+debug/
+*.log
+
+# Environment and secrets
+.env*
+*.env
+*.pem
+*.key
+*.crt
+config.local.*
+*.local.yml
+
+# Project-specific patterns
+Dockerfile*
+docker-compose*
+tmp/
+temp/
+*.tmp
+.local/
+local/
+
+# Documentation
+README*
+*.md
+docs/
+
+# Node.js (for completeness, not detected in this project)
+node_modules/
+npm-debug.log
+yarn-debug.log
+
+# Go (for completeness, not detected in this project)
+/vendor/
+*.test
+.go-cache/
+
+# Java (for completeness, not detected in this project)
+target/
+*.class
+.gradle/
+
+# Exclude empty lines and comments from final output
