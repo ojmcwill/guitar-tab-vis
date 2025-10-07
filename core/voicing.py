@@ -256,6 +256,7 @@ class VoicingAnalyzer:
                 
                 for chord_type in common_chord_types:
                     if self._has_critical_intervals_original(intervals_tuple, chord_type):
+                        print(f"Found critical intervals for {chord_type} in {intervals_tuple}")
                         return True
         
         return False

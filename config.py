@@ -27,10 +27,10 @@ class Config:
     muted_color: str = "red"
     
     # Font settings
-    title_font_size: int = 36
-    fret_font_size: int = 20
+    title_font_size: int = 32
+    fret_font_size: int = 24
     string_font_size: int = 16
-    font_family: str = "Arial"
+    font_family: str = "arial"
     
     # Guitar settings
     num_strings: int = 6

@@ -1,0 +1,11 @@
+A# min
+
+e B G D A E
+-----------
+4 4 4 6 6 4
+
+Notes:
+G# E- B G# E- G#
+
+Intervals:
+b7 AA4 b2 b7 AA4 b7

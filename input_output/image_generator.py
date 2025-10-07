@@ -53,6 +53,11 @@ class ChordImageGenerator:
         if not chord.frets:
             raise ValueError("Cannot generate image for chord without frets")
         
+        # Reverse the order of frets and notes for display (low E to high E)
+        chord.frets.reverse()
+        if chord.notes:
+            chord.notes.reverse()
+        
         # Determine output path
         if not output_path:
             from input_output.file_manager import FileManager
@@ -70,7 +75,7 @@ class ChordImageGenerator:
         
         # Draw chord chart
         self._draw_title(draw, chord.name)
-        self._draw_strings(draw)
+        self._draw_strings(draw, chord)
         self._draw_frets(draw, chord)
         self._draw_finger_positions(draw, chord)
         self._draw_labels(draw, chord, show_intervals)
@@ -80,6 +85,12 @@ class ChordImageGenerator:
         logger.info(f"Generated chord image: {output_path}")
         
         chord.image_file_path = output_path
+        
+        # Restore the original order of frets and notes
+        chord.frets.reverse()
+        if chord.notes:
+            chord.notes.reverse()
+            
         return output_path
     
     def _draw_title(self, draw: ImageDraw.Draw, title: str):
@@ -101,12 +112,21 @@ class ChordImageGenerator:
         
         draw.text((x, y), title, fill=self.config.text_color, font=font)
     
-    def _draw_strings(self, draw: ImageDraw.Draw):
+    def _draw_strings(self, draw: ImageDraw.Draw, chord: Chord):
         """Draw guitar strings."""
+        # Determine starting fret - use custom fret number if provided
+        if chord.fret_number is not None:
+            start_fret = chord.fret_number
+        else:
+            start_fret = self._get_starting_fret(chord)
+        
+        # Calculate how many frets to show based on finger positions
+        num_frets_to_show = self._calculate_frets_to_show(chord, start_fret)
+        
         for i in range(6):
             x = self.margin + i * self.string_spacing
             y1 = self.nut_y
-            y2 = self.nut_y + self.config.num_frets_to_show * self.fret_spacing
+            y2 = self.nut_y + num_frets_to_show * self.fret_spacing
             
             draw.line([(x, y1), (x, y2)], 
                      fill=self.config.line_color, 
@@ -120,11 +140,17 @@ class ChordImageGenerator:
                  fill=self.config.line_color,
                  width=3)
         
-        # Determine starting fret
-        start_fret = self._get_starting_fret(chord)
+        # Determine starting fret - use custom fret number if provided
+        if chord.fret_number is not None:
+            start_fret = chord.fret_number
+        else:
+            start_fret = self._get_starting_fret(chord)
+        
+        # Calculate how many frets to show based on finger positions
+        num_frets_to_show = self._calculate_frets_to_show(chord, start_fret)
         
         # Draw fret lines
-        for i in range(1, self.config.num_frets_to_show + 1):
+        for i in range(1, num_frets_to_show + 1):
             y = self.nut_y + i * self.fret_spacing
             draw.line([(self.margin, y), 
                       (self.margin + 5 * self.string_spacing, y)],
@@ -139,14 +165,19 @@ class ChordImageGenerator:
         
         if start_fret > 1:
             # Show starting fret number
-            draw.text((10, self.nut_y + self.fret_spacing // 2),
+            # Position based on number of digits: x=13 for single digit, x=5 for double digit
+            x_position = 5 if start_fret >= 10 else 13
+            draw.text((x_position, self.nut_y + self.fret_spacing // 2 - 10),
                      str(start_fret),
                      fill=self.config.text_color,
                      font=font)
     
     def _draw_finger_positions(self, draw: ImageDraw.Draw, chord: Chord):
         """Draw finger positions on fretboard."""
-        start_fret = self._get_starting_fret(chord)
+        if chord.fret_number is not None:
+            start_fret = chord.fret_number
+        else:
+            start_fret = self._get_starting_fret(chord)
         
         for string_idx, fret in enumerate(chord.frets):
             x = self.margin + string_idx * self.string_spacing
@@ -178,7 +209,14 @@ class ChordImageGenerator:
         
         labels = chord.intervals if show_intervals else chord.notes
         
-        y = self.nut_y + (self.config.num_frets_to_show + 1) * self.fret_spacing
+        # Determine starting fret and calculate frets to show
+        if chord.fret_number is not None:
+            start_fret = chord.fret_number
+        else:
+            start_fret = self._get_starting_fret(chord)
+        
+        num_frets_to_show = self._calculate_frets_to_show(chord, start_fret)
+        y = self.nut_y + (num_frets_to_show + 1) * self.fret_spacing
         
         for i, label in enumerate(labels):
             if label:
@@ -216,7 +254,7 @@ class ChordImageGenerator:
     
     def _draw_finger_dot(self, draw: ImageDraw.Draw, x: int, y: int):
         """Draw finger position dot."""
-        radius = 12
+        radius = 16
         draw.ellipse([(x - radius, y - radius), 
                      (x + radius, y + radius)],
                     fill=self.config.dot_color)
@@ -238,14 +276,52 @@ class ChordImageGenerator:
         # Otherwise, start just before the lowest fret
         return max(1, min_fret - 1)
     
+    def _calculate_frets_to_show(self, chord: Chord, start_fret: int) -> int:
+        """Calculate how many frets to show based on finger positions."""
+        non_zero_frets = [f for f in chord.frets if f > 0]
+        
+        if not non_zero_frets:
+            return self.config.num_frets_to_show
+        
+        max_fret = max(non_zero_frets)
+        
+        # Calculate how many frets we need to show from start_fret to max_fret
+        frets_needed = max_fret - start_fret + 1
+        
+        # Add some buffer (at least 1 fret after the highest position)
+        frets_needed += 1
+        
+        # Use the maximum of configured frets or calculated frets needed
+        return max(self.config.num_frets_to_show, frets_needed)
+    
     def _get_font(self, size: int) -> Optional[ImageFont.FreeTypeFont]:
         """Get font object, with fallback to default."""
-        try:
-            # Try to load TrueType font
-            return ImageFont.truetype(self.config.font_family, size)
-        except:
-            # Fallback to default font
-            return ImageFont.load_default()
+        # List of fonts to try in order of preference
+        font_candidates = [
+            self.config.font_family,
+            "arial.ttf",
+            "arial",
+            "calibri.ttf", 
+            "calibri",
+            "verdana.ttf",
+            "verdana",
+            "tahoma.ttf",
+            "tahoma"
+        ]
+        
+        for font_name in font_candidates:
+            try:
+                return ImageFont.truetype(font_name, size)
+            except (IOError, OSError):
+                continue
+        
+        logger.warning(
+            f"None of the preferred fonts found. "
+            "Falling back to default font. "
+            "Install fonts in your system for better results."
+        )
+        # Fallback to default font
+        return ImageFont.load_default()
     
     def generate_batch(
         self,

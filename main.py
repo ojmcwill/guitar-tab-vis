@@ -32,6 +32,20 @@ def create_chord_interactive():
     if is_slash:
         bass = input("Enter bass note: ").strip()
     
+    # Get custom fret number (optional)
+    fret_number = None
+    use_custom_fret = input("Use custom fret number? (y/n): ").lower() == 'y'
+    if use_custom_fret:
+        while True:
+            try:
+                fret_number = int(input("Enter fret number to display: "))
+                if fret_number < 1:
+                    print("Fret number must be 1 or higher.")
+                    continue
+                break
+            except ValueError:
+                print("Please enter a valid number.")
+    
     # Get fret positions
     print("\nEnter fret positions for each string (high e to low E)")
     print("Use -1 for muted, 0 for open")
@@ -59,7 +73,8 @@ def create_chord_interactive():
         chord_type=chord_type,
         voicing=voicing,
         frets=frets,
-        bass=bass
+        bass=bass,
+        fret_number=fret_number
     )
     
     print(f"\nCreated chord: {chord}")

@@ -1,0 +1,11 @@
+F# aug
+
+e B G D A E
+-----------
+X X 6 5 0 X
+
+Notes:
+X X C# G A X
+
+Intervals:
+X X 5 b2 b3 X

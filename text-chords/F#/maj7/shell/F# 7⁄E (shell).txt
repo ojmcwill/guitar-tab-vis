@@ -1,0 +1,11 @@
+F# 7/E
+
+e B G D A E
+-----------
+X X X 11 X 12
+
+Notes:
+X X X C# X E
+
+Intervals:
+X X X 5 X b7

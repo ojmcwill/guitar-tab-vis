@@ -1,0 +1,11 @@
+A# maj
+
+e B G D A E
+-----------
+X X 7 8 8 6
+
+Notes:
+X X D B- F B-
+
+Intervals:
+X X 3 d2 5 d2

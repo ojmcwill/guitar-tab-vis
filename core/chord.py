@@ -31,6 +31,7 @@ class Chord:
     frets: List[int] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
     intervals: List[str] = field(default_factory=list)
+    fret_number: Optional[int] = None
     
     # File paths
     text_file_path: Optional[str] = None

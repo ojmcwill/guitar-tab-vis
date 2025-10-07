@@ -1,0 +1,11 @@
+B maj
+
+e B G D A E
+-----------
+0 2 2 2 0 X
+
+Notes:
+E C# A E A X
+
+Intervals:
+4 2 b7 4 b7 X

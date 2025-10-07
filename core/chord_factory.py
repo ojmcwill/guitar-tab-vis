@@ -34,6 +34,7 @@ class ChordFactory:
         voicing: str,
         frets: Optional[List[int]] = None,
         bass: Optional[str] = None,
+        fret_number: Optional[int] = None,
         verify: bool = True
     ) -> Chord:
         """
@@ -45,6 +46,7 @@ class ChordFactory:
             voicing: Voicing type (e.g., 'open', 'E barre')
             frets: List of fret positions (optional)
             bass: Bass note for slash chords (optional)
+            fret_number: Custom fret number to display (optional)
             verify: Whether to verify the chord properties
             
         Returns:
@@ -74,7 +76,8 @@ class ChordFactory:
             chord_type=std_type,
             voicing=std_voicing,
             bass=bass,
-            frets=frets or []
+            frets=frets or [],
+            fret_number=fret_number
         )
         
         # Calculate derived properties if frets are provided

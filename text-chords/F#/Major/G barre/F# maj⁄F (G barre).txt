@@ -1,0 +1,11 @@
+F# maj/F
+
+e B G D A E
+-----------
+X X 13 11 X 13
+
+Notes:
+X X G# C# X F
+
+Intervals:
+X X 2 5 X 7

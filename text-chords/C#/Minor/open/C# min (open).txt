@@ -1,0 +1,11 @@
+C# min
+
+e B G D A E
+-----------
+0 0 4 0 2 X
+
+Notes:
+E B B D B X
+
+Intervals:
+b3 b7 b7 b2 b7 X
