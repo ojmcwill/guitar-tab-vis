@@ -3,14 +3,14 @@
 
 TYPE_MAP = {
     # Major chords
-    'major': 'maj', 'M': 'maj',
+    'maj': 'major', 'M': 'major',
     'major7': 'maj7', 'M7': 'maj7', 'major 7': 'maj7',
     'major9': 'maj9', 'M9': 'maj9', 'major 9': 'maj9',
     'major11': 'maj11', 'M11': 'maj11', 'major 11': 'maj11',
     'major13': 'maj13', 'M13': 'maj13', 'major 13': 'maj13',
     
     # Minor chords
-    'minor': 'min', 'm': 'min',
+    'min': 'minor', 'm': 'minor',
     'minor7': 'min7', 'm7': 'min7', 'minor 7': 'min7',
     'minor9': 'min9', 'm9': 'min9', 'minor 9': 'min9',
     'minor11': 'min11', 'm11': 'min11', 'minor 11': 'min11',

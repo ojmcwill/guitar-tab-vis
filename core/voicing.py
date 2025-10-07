@@ -11,6 +11,7 @@ identifies all applicable voicing types.
 from typing import List, Optional, Set, Tuple, Dict
 import logging
 from music21 import pitch
+from core.theory import TheoryCalculator
 
 logger = logging.getLogger(__name__)
 
@@ -233,32 +234,17 @@ class VoicingAnalyzer:
                 note_offset = (string_offsets[i] + fret) % 12
                 shape_notes.append(note_offset)
         unique_notes = sorted(set(shape_notes))
+
+        theory_calc = TheoryCalculator()
+        from maps import NUM_TO_NOTE
+        unique_note_nums = [NUM_TO_NOTE[note] for note in unique_notes]
+        transposed_chord = theory_calc.identify_chord(unique_note_nums)
         
         # Expected roots for each shape
-        expected_root = None
-        if shape_type == 'E':
-            expected_root = 4  # E
-        elif shape_type == 'A':
-            expected_root = 9  # A
-        elif shape_type == 'C':
-            expected_root = 0  # C
-        elif shape_type == 'G':
-            expected_root = 7  # G
-        
-        # Check all possible roots
-        for possible_root in unique_notes:
-            if possible_root == expected_root:
-                relative_intervals = sorted([(note - possible_root) % 12 for note in unique_notes])
-                intervals_tuple = tuple(relative_intervals)
-                
-                # Test common barre chord types directly
-                common_chord_types = ['maj', 'min', '7', 'maj7', 'min7', 'sus2', 'sus4']
-                
-                for chord_type in common_chord_types:
-                    if self._has_critical_intervals_original(intervals_tuple, chord_type):
-                        print(f"Found critical intervals for {chord_type} in {intervals_tuple}")
-                        return True
-        
+        expected_root = transposed_chord['root']
+        if expected_root == shape_type:
+            return True
+
         return False
     
     def _has_critical_intervals_original(self, intervals_tuple, chord_type):
@@ -515,55 +501,3 @@ class VoicingAnalyzer:
             )
         
         return characteristics
-    
-    def suggest_fingering(
-        self,
-        frets: List[int],
-        voicing_type: str
-    ) -> List[int]:
-        """
-        Suggest fingering for a chord.
-        
-        Returns list of finger numbers (0=open, 1=index, 2=middle, 3=ring, 4=pinky)
-        """
-        fingers = []
-        
-        if 'barre' in voicing_type.lower():
-            # Barre chord fingering
-            barre_fret = min(f for f in frets if f > 0)
-            
-            for fret in frets:
-                if fret == -1:
-                    fingers.append(-1)  # Muted
-                elif fret == 0:
-                    fingers.append(0)  # Open
-                elif fret == barre_fret:
-                    fingers.append(1)  # Index finger barre
-                else:
-                    # Assign other fingers based on position
-                    offset = fret - barre_fret
-                    fingers.append(min(offset + 1, 4))
-        else:
-            # Non-barre fingering
-            fret_finger_map = {}
-            available_fingers = [1, 2, 3, 4]
-            
-            # Sort frets by position (excluding muted/open)
-            fretted_positions = [(i, f) for i, f in enumerate(frets) if f > 0]
-            fretted_positions.sort(key=lambda x: x[1])
-            
-            # Assign fingers to frets
-            for i, (string_idx, fret) in enumerate(fretted_positions):
-                if i < len(available_fingers):
-                    fret_finger_map[(string_idx, fret)] = available_fingers[i]
-            
-            # Build finger list
-            for i, fret in enumerate(frets):
-                if fret == -1:
-                    fingers.append(-1)
-                elif fret == 0:
-                    fingers.append(0)
-                else:
-                    fingers.append(fret_finger_map.get((i, fret), 1))
-        
-        return fingers

@@ -7,7 +7,7 @@ as PNG images from chord data.
 
 import os
 import logging
-from typing import Optional, Tuple, List
+from typing import Optional, Tuple, List, Dict
 from PIL import Image, ImageDraw, ImageFont
 from core.chord import Chord
 from config import config
@@ -50,19 +50,18 @@ class ChordImageGenerator:
         Returns:
             Path to generated image
         """
-        if not chord.frets:
-            raise ValueError("Cannot generate image for chord without frets")
+        # frets are now required, so no need to check if they exist
+        
+        # Determine output path BEFORE reversing frets (so filename matches text file)
+        if not output_path:
+            from input_output.file_manager import FileManager
+            fm = FileManager()
+            output_path = fm.get_chord_filepath(chord, 'image')
         
         # Reverse the order of frets and notes for display (low E to high E)
         chord.frets.reverse()
         if chord.notes:
             chord.notes.reverse()
-        
-        # Determine output path
-        if not output_path:
-            from input_output.file_manager import FileManager
-            fm = FileManager()
-            output_path = fm.get_chord_filepath(chord, 'image')
         
         # Ensure directory exists
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -74,7 +73,7 @@ class ChordImageGenerator:
         draw = ImageDraw.Draw(img)
         
         # Draw chord chart
-        self._draw_title(draw, chord.name)
+        self._draw_title(draw, chord.name.title())
         self._draw_strings(draw, chord)
         self._draw_frets(draw, chord)
         self._draw_finger_positions(draw, chord)
@@ -173,12 +172,16 @@ class ChordImageGenerator:
                      font=font)
     
     def _draw_finger_positions(self, draw: ImageDraw.Draw, chord: Chord):
-        """Draw finger positions on fretboard."""
+        """Draw finger positions on fretboard, with barre detection."""
         if chord.fret_number is not None:
             start_fret = chord.fret_number
         else:
             start_fret = self._get_starting_fret(chord)
         
+        # First, detect barre frets
+        barre_frets = self._detect_barre_frets(chord.frets)
+        
+        # Draw muted and open strings first
         for string_idx, fret in enumerate(chord.frets):
             x = self.margin + string_idx * self.string_spacing
             
@@ -186,14 +189,31 @@ class ChordImageGenerator:
                 self._draw_muted_string(draw, x, self.nut_y - 20)
             elif fret == 0:  # Open string
                 self._draw_open_string(draw, x, self.nut_y - 20)
-            else:  # Fretted note
-                # Calculate position
-                display_fret = fret - start_fret + 1 if start_fret > 1 else fret
+        
+        # Draw barre frets as bars
+        for barre_fret, string_indices in barre_frets.items():
+            if len(string_indices) >= 2:
+                display_fret = barre_fret - start_fret + 1 if start_fret > 1 else barre_fret
                 if display_fret <= 0:
                     display_fret = 1
                 
                 y = self.nut_y + (display_fret - 0.5) * self.fret_spacing
-                self._draw_finger_dot(draw, x, y)
+                self._draw_barre(draw, string_indices, y)
+        
+        # Draw regular finger dots for non-barre frets
+        for string_idx, fret in enumerate(chord.frets):
+            if fret > 0:
+                # Check if this position is part of a barre
+                is_barre = any(string_idx in indices for indices in barre_frets.values())
+                
+                if not is_barre:
+                    x = self.margin + string_idx * self.string_spacing
+                    display_fret = fret - start_fret + 1 if start_fret > 1 else fret
+                    if display_fret <= 0:
+                        display_fret = 1
+                    
+                    y = self.nut_y + (display_fret - 0.5) * self.fret_spacing
+                    self._draw_finger_dot(draw, x, y)
     
     def _draw_labels(
         self,
@@ -259,6 +279,68 @@ class ChordImageGenerator:
                      (x + radius, y + radius)],
                     fill=self.config.dot_color)
     
+    def _detect_barre_frets(self, frets: List[int]) -> Dict[int, List[int]]:
+        """Detect which frets form barres - only on the lowest fret of the chord."""
+        barre_frets = {}
+        
+        # Find the lowest active fret
+        active_frets = [f for f in frets if f > 0]
+        if not active_frets:
+            return barre_frets
+        
+        min_fret = min(active_frets)
+        
+        # Only check the lowest fret for barre
+        string_indices = []
+        for string_idx, fret in enumerate(frets):
+            if fret == min_fret:
+                string_indices.append(string_idx)
+        
+        # Check if it forms a valid barre (2+ strings, no muted in between)
+        if len(string_indices) >= 2:
+            # Check if strings are continuous (no muted strings in between)
+            string_indices.sort()
+            is_continuous = True
+            
+            for i in range(len(string_indices) - 1):
+                start = string_indices[i]
+                end = string_indices[i + 1]
+                
+                # Check if there's a muted string between them
+                for check_idx in range(start + 1, end):
+                    if frets[check_idx] == -1:
+                        is_continuous = False
+                        break
+                
+                if not is_continuous:
+                    break
+            
+            if is_continuous:
+                barre_frets[min_fret] = string_indices
+        
+        return barre_frets
+    
+    def _draw_barre(self, draw: ImageDraw.Draw, string_indices: List[int], y: int):
+        """Draw a barre across multiple strings."""
+        if len(string_indices) < 2:
+            return
+        
+        # Get x positions of first and last strings in the barre
+        x_start = self.margin + min(string_indices) * self.string_spacing
+        x_end = self.margin + max(string_indices) * self.string_spacing
+        
+        # Draw rounded rectangle for barre
+        height = 28  # Height of barre bar
+        radius = 14  # Corner radius
+        
+        # Draw the barre as a rounded rectangle
+        draw.rounded_rectangle(
+            [(x_start - radius, y - height // 2), 
+             (x_end + radius, y + height // 2)],
+            radius=radius,
+            fill=self.config.dot_color
+        )
+    
     def _get_starting_fret(self, chord: Chord) -> int:
         """Determine the starting fret for the diagram."""
         non_zero_frets = [f for f in chord.frets if f > 0]
@@ -269,12 +351,12 @@ class ChordImageGenerator:
         min_fret = min(non_zero_frets)
         max_fret = max(non_zero_frets)
         
-        # If all frets fit in first position, start at 1
-        if max_fret <= self.config.num_frets_to_show:
+        # If all frets are within 1-3 and at least one open string, start at 1
+        if max_fret <= 3 and any(f == 0 for f in non_zero_frets):
             return 1
         
-        # Otherwise, start just before the lowest fret
-        return max(1, min_fret - 1)
+        # Otherwise, start at the lowest fret
+        return max(1, min_fret)
     
     def _calculate_frets_to_show(self, chord: Chord, start_fret: int) -> int:
         """Calculate how many frets to show based on finger positions."""

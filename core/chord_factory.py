@@ -32,7 +32,7 @@ class ChordFactory:
         root: str,
         chord_type: str,
         voicing: str,
-        frets: Optional[List[int]] = None,
+        frets: List[int],
         bass: Optional[str] = None,
         fret_number: Optional[int] = None,
         verify: bool = True
@@ -44,7 +44,7 @@ class ChordFactory:
             root: Root note of the chord
             chord_type: Type of chord (e.g., 'maj', 'min7')
             voicing: Voicing type (e.g., 'open', 'E barre')
-            frets: List of fret positions (optional)
+            frets: List of fret positions (required)
             bass: Bass note for slash chords (optional)
             fret_number: Custom fret number to display (optional)
             verify: Whether to verify the chord properties
@@ -67,25 +67,24 @@ class ChordFactory:
         self.validator.validate_chord_type(std_type)
         self.validator.validate_voicing(std_voicing)
         
-        if frets:
-            self.validator.validate_frets(frets)
+        # Validate frets (now required)
+        self.validator.validate_frets(frets)
         
         # Create the chord
         chord = Chord(
             root=root,
             chord_type=std_type,
             voicing=std_voicing,
+            frets=frets,
             bass=bass,
-            frets=frets or [],
             fret_number=fret_number
         )
         
-        # Calculate derived properties if frets are provided
-        if frets:
-            self._calculate_chord_properties(chord)
-            
-            if verify:
-                self._verify_chord(chord)
+        # Calculate derived properties (frets are now always provided)
+        self._calculate_chord_properties(chord)
+        
+        if verify:
+            self._verify_chord(chord)
         
         # Set category
         chord.category = self._determine_category(chord)

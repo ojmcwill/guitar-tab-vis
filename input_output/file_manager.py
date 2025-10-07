@@ -102,8 +102,7 @@ class FileManager:
         Returns:
             Path to saved file
         """
-        if not chord.frets:
-            raise ValueError("Cannot save chord without fret positions")
+        # frets are now required, so no need to check if they exist
         
         filepath = self.get_chord_filepath(chord, 'text')
         directory = os.path.dirname(filepath)

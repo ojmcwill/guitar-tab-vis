@@ -25,10 +25,10 @@ class Chord:
     root: str
     chord_type: str
     voicing: str
+    frets: List[int]
     
     # Optional attributes
     bass: Optional[str] = None
-    frets: List[int] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
     intervals: List[str] = field(default_factory=list)
     fret_number: Optional[int] = None
@@ -47,12 +47,11 @@ class Chord:
         if not self.bass:
             self.bass = self.root
             
-        # Validate frets if provided
-        if self.frets:
-            if len(self.frets) != 6:
-                raise ValueError(f"Frets must have 6 values, got {len(self.frets)}")
-            if any(f < -1 for f in self.frets if f is not None):
-                raise ValueError("Fret values must be -1 (muted), 0 (open), or positive")
+        # Validate frets (now required)
+        if len(self.frets) != 6:
+            raise ValueError(f"Frets must have 6 values, got {len(self.frets)}")
+        if any(f < -1 for f in self.frets if f is not None):
+            raise ValueError("Fret values must be -1 (muted), 0 (open), or positive")
     
     @property
     def name(self) -> str:
@@ -60,14 +59,20 @@ class Chord:
         if self.bass != self.root:
             return f"{self.root} {self.chord_type}/{self.bass}"
         return f"{self.root} {self.chord_type}"
+
+    @property
+    def fret_string(self) -> str:
+        """Get the fret numbers as a string (low E to high E order)."""
+        return ''.join('X-' if fret == -1 else str(fret)+'-' for fret in reversed(self.frets))[:-1]
     
     @property
     def filename_safe_name(self) -> str:
         """Get a filename-safe version of the chord name."""
         name = self.name
+        fret_str = self.fret_string
         if '/' in name:
             name = name.replace('/', '⁄')  # Use unicode fraction slash
-        return f"{name} ({self.voicing})"
+        return f"{name} ({self.voicing}) {fret_str}"
     
     @property
     def is_slash_chord(self) -> bool:
@@ -150,8 +155,8 @@ class Chord:
             root=data['root'],
             chord_type=data['type'],
             voicing=data['voicing'],
+            frets=data.get('frets', []),  # frets is required, but provide empty list as fallback
             bass=data.get('bass'),
-            frets=data.get('frets', []),
             notes=data.get('notes', []),
             intervals=data.get('intervals', []),
             category=data.get('category')

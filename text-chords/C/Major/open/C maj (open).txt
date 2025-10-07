@@ -1,0 +1,11 @@
+C maj
+
+e B G D A E
+-----------
+0 1 0 2 3 X
+
+Notes:
+E C G E C X
+
+Intervals:
+3 1 5 3 1 X

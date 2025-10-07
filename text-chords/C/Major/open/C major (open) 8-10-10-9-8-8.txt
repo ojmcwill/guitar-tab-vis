@@ -1,0 +1,11 @@
+C major
+
+e B G D A E
+-----------
+8 8 9 10 10 8
+
+Notes:
+C G E C G C
+
+Intervals:
+1 5 3 1 5 1

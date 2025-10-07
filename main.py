@@ -12,92 +12,15 @@ from pathlib import Path
 
 from core import ChordFactory
 from input_output import FileManager, ChordImageGenerator
+from input_output.chord_ui import create_chord_with_ui
 from verification import ChordVerifier
 from utils.helpers import setup_logging, parse_chord_string, create_directory_structure
 from config import Config
 
 
 def create_chord_interactive():
-    """Interactive chord creation."""
-    print("\n=== Create New Chord ===\n")
-    
-    # Get chord information
-    root = input("Enter root note (e.g., C, F#, Bb): ").strip()
-    chord_type = input("Enter chord type (e.g., maj, min7, 7#9): ").strip()
-    voicing = input("Enter voicing (open, closed, shell, E barre, etc.): ").strip()
-    
-    # Check for slash chord
-    bass = None
-    is_slash = input("Is this a slash chord? (y/n): ").lower() == 'y'
-    if is_slash:
-        bass = input("Enter bass note: ").strip()
-    
-    # Get custom fret number (optional)
-    fret_number = None
-    use_custom_fret = input("Use custom fret number? (y/n): ").lower() == 'y'
-    if use_custom_fret:
-        while True:
-            try:
-                fret_number = int(input("Enter fret number to display: "))
-                if fret_number < 1:
-                    print("Fret number must be 1 or higher.")
-                    continue
-                break
-            except ValueError:
-                print("Please enter a valid number.")
-    
-    # Get fret positions
-    print("\nEnter fret positions for each string (high e to low E)")
-    print("Use -1 for muted, 0 for open")
-    
-    frets = []
-    string_names = ['e (high)', 'B', 'G', 'D', 'A', 'E (low)']
-    
-    for string_name in string_names:
-        while True:
-            try:
-                fret = int(input(f"{string_name} string: "))
-                if fret < -1 or fret > 24:
-                    print("Invalid fret. Use -1 for muted, 0-24 for frets.")
-                    continue
-                frets.append(fret)
-                break
-            except ValueError:
-                print("Please enter a number.")
-    
-    # Create chord
-    factory = ChordFactory()
-    #try:
-    chord = factory.create_chord(
-        root=root,
-        chord_type=chord_type,
-        voicing=voicing,
-        frets=frets,
-        bass=bass,
-        fret_number=fret_number
-    )
-    
-    print(f"\nCreated chord: {chord}")
-    
-    # Save chord
-    save = input("\nSave chord to file? (y/n): ").lower() == 'y'
-    if save:
-        fm = FileManager()
-        filepath = fm.save_chord_text(chord)
-        print(f"Saved to: {filepath}")
-        
-        # Generate image
-        gen_image = input("Generate chord image? (y/n): ").lower() == 'y'
-        if gen_image:
-            generator = ChordImageGenerator()
-            image_path = generator.generate(chord)
-            print(f"Image saved to: {image_path}")
-    
-    return chord
-        
-    #except Exception as e:
-    #    print(f"Error creating chord: {e}")
-    #    return None
+    """Interactive chord creation using GUI."""
+    return create_chord_with_ui()
 
 
 def verify_files(args):

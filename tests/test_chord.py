@@ -2,7 +2,7 @@
 
 import pytest
 from core.chord import Chord
-from voicing import VoicingAnalyzer
+from core.voicing import VoicingAnalyzer
 
 
 class TestChord:
