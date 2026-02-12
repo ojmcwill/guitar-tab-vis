@@ -8,6 +8,11 @@ A Python application for generating guitar tab images with support for various c
 pip install -r requirements.txt
 ```
 
+## Chord Image Creation
+```bash
+python main.py create
+```
+
 ## Project Structure
 
 ```
